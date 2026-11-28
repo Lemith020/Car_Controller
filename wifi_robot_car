@@ -38,3 +38,9 @@ void setup() {
   digitalWrite(buzPin, LOW);
   digitalWrite(ledPin, LOW);
   digitalWrite(wifiLedPin, HIGH);
+
+// Set all the motor control pins to outputs
+  pinMode(PWM_A, OUTPUT);
+  pinMode(PWM_B, OUTPUT);
+  pinMode(DIR_A, OUTPUT);
+  pinMode(DIR_B, OUTPUT);
