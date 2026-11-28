@@ -8,3 +8,8 @@ int PWM_A = D1;
 int PWM_B = D2;
 int DIR_A = D3;
 int DIR_B = D4;
+
+const int buzPin = D5;      // set digital pin D5 as buzzer pin (use active buzzer)
+const int ledPin = D8;      // set digital pin D8 as LED pin (use super bright LED)
+const int wifiLedPin = D0;  // set digital pin D0 as indication, the LED turn on if NodeMCU connected to WiFi as STA mode
+
