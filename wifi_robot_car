@@ -29,3 +29,12 @@ void setup() {
   Serial.println();
   Serial.println("*WiFi Robot Remote Control Mode*");
   Serial.println("--------------------------------------");
+
+  analogWriteRange(1023);  // ESP8266 නව versions වල PWM range එක 1023 ලෙස තබා ගැනීමට
+ 
+  pinMode(buzPin, OUTPUT);      // sets the buzzer pin as an Output
+  pinMode(ledPin, OUTPUT);      // sets the LED pin as an Output
+  pinMode(wifiLedPin, OUTPUT);  // sets the Wifi LED pin as an Output
+  digitalWrite(buzPin, LOW);
+  digitalWrite(ledPin, LOW);
+  digitalWrite(wifiLedPin, HIGH);
