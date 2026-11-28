@@ -57,3 +57,6 @@ void setup() {
   chip_id = chip_id.substring(i);
   chip_id = "wificar-" + chip_id;
   String hostname(chip_id);
+
+  Serial.println();
+  Serial.println("Hostname: " + hostname);
