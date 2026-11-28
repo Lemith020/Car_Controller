@@ -156,3 +156,11 @@ void Backward() {
   analogWrite(PWM_B, SPEED);
 }
 
+void Left() {
+  digitalWrite(DIR_A, LOW);
+  digitalWrite(DIR_B, HIGH);
+  analogWrite(PWM_A, SPEED);
+  analogWrite(PWM_B, SPEED);
+}
+
+
