@@ -89,3 +89,16 @@ void setup() {
     delay(3000);
   }
 
+else {
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(hostname.c_str());
+    IPAddress myIP = WiFi.softAPIP();
+    Serial.println("");
+    Serial.println("WiFi failed connected to " + sta_ssid);
+    Serial.println("");
+    Serial.println("*WiFi-AP-Mode*");
+    Serial.print("AP IP address: ");
+    Serial.println(myIP);
+    digitalWrite(wifiLedPin, HIGH);   // Wifi LED off when status as AP mode
+    delay(3000);
+  }
