@@ -110,3 +110,7 @@ else {
   ArduinoOTA.begin();                       // enable to receive update/upload firmware via Wifi OTA
 }
 
+void loop() {
+  ArduinoOTA.handle();          // listen for update OTA request from clients
+  server.handleClient();   
+
