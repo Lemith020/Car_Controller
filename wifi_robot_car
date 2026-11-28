@@ -69,3 +69,13 @@ void setup() {
   Serial.println(sta_ssid);
   Serial.print("Password: ");
   Serial.println(sta_password);
+
+  // try to connect with Wifi network about 10 seconds
+  unsigned long currentMillis = millis();
+  previousMillis = currentMillis;
+  while (WiFi.status() != WL_CONNECTED && currentMillis - previousMillis <= 10000) {
+    delay(500);
+    Serial.print(".");
+    currentMillis = millis();
+  }
+
