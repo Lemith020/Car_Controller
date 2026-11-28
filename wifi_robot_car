@@ -110,6 +110,33 @@ else {
   ArduinoOTA.begin();                       // enable to receive update/upload firmware via Wifi OTA
 }
 
+  
+  if (command == "F") Forward();
+  else if (command == "B") Backward();
+  else if (command == "L") Left();
+  else if (command == "R") Right();
+  else if (command == "G") ForwardLeft();
+  else if (command == "I") ForwardRight();
+  else if (command == "H") BackwardLeft();
+  else if (command == "J") BackwardRight();
+  else if (command == "S") Stop();
+  else if (command == "0") SPEED = 330;
+  else if (command == "1") SPEED = 400;
+  else if (command == "2") SPEED = 470;
+  else if (command == "3") SPEED = 540;
+  else if (command == "4") SPEED = 610;
+  else if (command == "5") SPEED = 680;
+  else if (command == "6") SPEED = 750;
+  else if (command == "7") SPEED = 820;
+  else if (command == "8") SPEED = 890;
+  else if (command == "9") SPEED = 960;
+  else if (command == "q") SPEED = 1023;
+  else if (command == "W") digitalWrite(ledPin, HIGH);  // Front Light ON
+  else if (command == "w") digitalWrite(ledPin, LOW);   // Front Light OFF
+  else if (command == "V") digitalWrite(buzPin, HIGH);  // Horn ON
+  else if (command == "v") digitalWrite(buzPin, LOW);   // Horn OFF
+}
+
 void loop() {
   ArduinoOTA.handle();          // listen for update OTA request from clients
   server.handleClient();   
