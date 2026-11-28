@@ -16,3 +16,6 @@ const int wifiLedPin = D0;  // set digital pin D0 as indication, the LED turn on
 String command;          // String to store app command state.
 int SPEED = 1023;        // 330 - 1023.
 int speed_Coeff = 3;
+
+ESP8266WebServer server(80);  
+
