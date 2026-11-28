@@ -13,3 +13,6 @@ const int buzPin = D5;      // set digital pin D5 as buzzer pin (use active buzz
 const int ledPin = D8;      // set digital pin D8 as LED pin (use super bright LED)
 const int wifiLedPin = D0;  // set digital pin D0 as indication, the LED turn on if NodeMCU connected to WiFi as STA mode
 
+String command;          // String to store app command state.
+int SPEED = 1023;        // 330 - 1023.
+int speed_Coeff = 3;
