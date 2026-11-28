@@ -79,3 +79,13 @@ void setup() {
     currentMillis = millis();
   }
 
+  // if failed to connect with Wifi network set NodeMCU as AP mode
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("");
+    Serial.println("*WiFi-STA-Mode*");
+    Serial.print("IP: ");
+    Serial.println(WiFi.localIP());
+    digitalWrite(wifiLedPin, LOW);    // Wifi LED on when connected to Wifi as STA mode
+    delay(3000);
+  }
+
