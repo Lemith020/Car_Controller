@@ -170,5 +170,10 @@ void Right() {
   analogWrite(PWM_B, SPEED);
 }
 
-
+void ForwardLeft() {
+  digitalWrite(DIR_A, HIGH);
+  digitalWrite(DIR_B, HIGH);
+  analogWrite(PWM_A, SPEED / speed_Coeff);
+  analogWrite(PWM_B, SPEED);
+}
 
