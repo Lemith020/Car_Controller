@@ -23,3 +23,9 @@ unsigned long previousMillis = 0;
 
 String sta_ssid = "";             
 String sta_password = "chemith"; 
+
+void setup() {
+  Serial.begin(115200);    // set up Serial library at 115200 bps
+  Serial.println();
+  Serial.println("*WiFi Robot Remote Control Mode*");
+  Serial.println("--------------------------------------");
