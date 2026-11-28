@@ -19,3 +19,7 @@ int speed_Coeff = 3;
 
 ESP8266WebServer server(80);  
 
+unsigned long previousMillis = 0;
+
+String sta_ssid = "";             
+String sta_password = "chemith"; 
