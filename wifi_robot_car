@@ -2,3 +2,9 @@
 #include <ESP8266WiFi.h> 
 #include <ESP8266WebServer.h> 
 #include <ArduinoOTA.h>
+
+// connections for drive Motors (NodeMCU Motor Shield pins)
+int PWM_A = D1;
+int PWM_B = D2;
+int DIR_A = D3;
+int DIR_B = D4;
