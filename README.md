@@ -32,3 +32,26 @@ A full-stack IoT robotics project featuring a **4-Wheel Drive (4WD) Skid-Steer R
 * **Power Supply:** Li-ion / LiPo Battery Pack (7.4V–11.1V)
 
 ---
+
+## 📌 ESP8266 Pinout & Wiring
+
+> **Important:** Remove the `ENA` and `ENB` jumper caps on the L298N module and connect `D5` and `D6` to the **outer/front** signal pins only. Connect all component grounds (`GND`) together.
+
+| NodeMCU Pin | GPIO | Connected Component | Function |
+| :--- | :--- | :--- | :--- |
+| **`D5`** | `GPIO 14` | L298N `ENA` (Outer Pin) | Left Motors Speed (`PWM 0–255`) |
+| **`D1`** | `GPIO 5` | L298N `IN1` | Left Motors Direction 1 |
+| **`D2`** | `GPIO 4` | L298N `IN2` | Left Motors Direction 2 |
+| **`D6`** | `GPIO 12` | L298N `ENB` (Outer Pin) | Right Motors Speed (`PWM 0–255`) |
+| **`D7`** | `GPIO 13` | L298N `IN3` | Right Motors Direction 1 |
+| **`D3`** | `GPIO 0` | L298N `IN4` | Right Motors Direction 2 |
+| **`D0`** | `GPIO 16` | Left Signal LED (via 330Ω) | Left Turn Indicator (Blinking) |
+| **`D4`** | `GPIO 2` | Right Signal LED (via 330Ω) | Right Turn Indicator (Blinking) |
+| **`D8`** | `GPIO 15` | Brake LED (via 330Ω) | Brake Light Indicator |
+| **`RX`** | `GPIO 3` | Piezo Buzzer (`+`) | Horn Audio Output (`FUNCTION_3`) |
+| **`TX`** | `GPIO 1` | Headlight LED (via 330Ω) | Front Headlights (`FUNCTION_3`) |
+| **`GND`** | — | L298N `GND` + LEDs/Buzzer `(-)` | Common Ground |
+
+*(Note: Temporarily disconnect `RX` and `TX` wires while flashing code to the NodeMCU via USB.)*
+
+---
