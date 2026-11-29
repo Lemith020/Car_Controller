@@ -1,207 +1,143 @@
-/******************* WiFi Robot Remote Control Mode ********************/
-#include <ESP8266WiFi.h> 
-#include <ESP8266WebServer.h> 
-#include <ArduinoOTA.h>
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <WiFiUdp.h>
 
-// connections for drive Motors (NodeMCU Motor Shield pins)
-int PWM_A = D1;
-int PWM_B = D2;
-int DIR_A = D3;
-int DIR_B = D4;
+#define ENA 14
+#define IN1 5
+#define IN2 4
+#define ENB 12
+#define IN3 13
+#define IN4 0
+#define LSIG 16
+#define RSIG 2
+#define BRK 15
+#define HORN 3
+#define HEAD 1
 
-const int buzPin = D5;      // set digital pin D5 as buzzer pin (use active buzzer)
-const int ledPin = D8;      // set digital pin D8 as LED pin (use super bright LED)
-const int wifiLedPin = D0;  // set digital pin D0 as indication, the LED turn on if NodeMCU connected to WiFi as STA mode
+#define HORN_FREQ 2500
 
-String command;          // String to store app command state.
-int SPEED = 1023;        // 330 - 1023.
-int speed_Coeff = 3;
+const char* AP_SSID = "ESP4WD_CAR";
+const char* AP_PASS = "12345678";
+const unsigned int UDP_PORT = 4210;
 
-ESP8266WebServer server(80);  
+ESP8266WebServer server(80);
+WiFiUDP udp;
 
-unsigned long previousMillis = 0;
+char mode = 'S';
+int speedPct = 0;
+bool headOn = false;
+bool hornOn = false;
+bool hornActive = false;
+unsigned long lastCmd = 0;
+unsigned long lastBlink = 0;
+bool blinkState = false;
 
-String sta_ssid = "";             
-String sta_password = "chemith"; 
-
-void setup() {
-  Serial.begin(115200);    // set up Serial library at 115200 bps
-  Serial.println();
-  Serial.println("*WiFi Robot Remote Control Mode*");
-  Serial.println("--------------------------------------");
-
-  analogWriteRange(1023);  // ESP8266 නව versions වල PWM range එක 1023 ලෙස තබා ගැනීමට
- 
-  pinMode(buzPin, OUTPUT);      // sets the buzzer pin as an Output
-  pinMode(ledPin, OUTPUT);      // sets the LED pin as an Output
-  pinMode(wifiLedPin, OUTPUT);  // sets the Wifi LED pin as an Output
-  digitalWrite(buzPin, LOW);
-  digitalWrite(ledPin, LOW);
-  digitalWrite(wifiLedPin, HIGH);
-
-// Set all the motor control pins to outputs
-  pinMode(PWM_A, OUTPUT);
-  pinMode(PWM_B, OUTPUT);
-  pinMode(DIR_A, OUTPUT);
-  pinMode(DIR_B, OUTPUT);
-
-  // Turn off motors - Initial state
-  digitalWrite(DIR_A, LOW);
-  digitalWrite(DIR_B, LOW);
-  analogWrite(PWM_A, 0);
-  analogWrite(PWM_B, 0);
-
- // set NodeMCU Wifi hostname based on chip mac address
-  String chip_id = String(ESP.getChipId(), HEX);
-  int i = chip_id.length() - 4;
-  chip_id = chip_id.substring(i);
-  chip_id = "wificar-" + chip_id;
-  String hostname(chip_id);
-
-  Serial.println();
-  Serial.println("Hostname: " + hostname);
-
-  // first, set NodeMCU as STA mode to connect with a Wifi network
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(sta_ssid.c_str(), sta_password.c_str());
-  Serial.println("");
-  Serial.print("Connecting to: ");
-  Serial.println(sta_ssid);
-  Serial.print("Password: ");
-  Serial.println(sta_password);
-
-  // try to connect with Wifi network about 10 seconds
-  unsigned long currentMillis = millis();
-  previousMillis = currentMillis;
-  while (WiFi.status() != WL_CONNECTED && currentMillis - previousMillis <= 10000) {
-    delay(500);
-    Serial.print(".");
-    currentMillis = millis();
-  }
-
-  // if failed to connect with Wifi network set NodeMCU as AP mode
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("");
-    Serial.println("*WiFi-STA-Mode*");
-    Serial.print("IP: ");
-    Serial.println(WiFi.localIP());
-    digitalWrite(wifiLedPin, LOW);    // Wifi LED on when connected to Wifi as STA mode
-    delay(3000);
-  }
-
-else {
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(hostname.c_str());
-    IPAddress myIP = WiFi.softAPIP();
-    Serial.println("");
-    Serial.println("WiFi failed connected to " + sta_ssid);
-    Serial.println("");
-    Serial.println("*WiFi-AP-Mode*");
-    Serial.print("AP IP address: ");
-    Serial.println(myIP);
-    digitalWrite(wifiLedPin, HIGH);   // Wifi LED off when status as AP mode
-    delay(3000);
-  }
-
-  server.on("/", HTTP_handleRoot);          // call the 'HTTP_handleRoot' function when a client requests URI "/"
-  server.onNotFound(HTTP_handleRoot);       // when a client requests an unknown URI, call 'HTTP_handleRoot'
-  server.begin();                           // actually start the server
-  
-  ArduinoOTA.begin();                       // enable to receive update/upload firmware via Wifi OTA
+void drive(bool a, bool b, bool c, bool d, int pwm) {
+  digitalWrite(IN1, a);
+  digitalWrite(IN2, b);
+  digitalWrite(IN3, c);
+  digitalWrite(IN4, d);
+  analogWrite(ENA, pwm);
+  analogWrite(ENB, pwm);
 }
 
-  
-  if (command == "F") Forward();
-  else if (command == "B") Backward();
-  else if (command == "L") Left();
-  else if (command == "R") Right();
-  else if (command == "G") ForwardLeft();
-  else if (command == "I") ForwardRight();
-  else if (command == "H") BackwardLeft();
-  else if (command == "J") BackwardRight();
-  else if (command == "S") Stop();
-  else if (command == "0") SPEED = 330;
-  else if (command == "1") SPEED = 400;
-  else if (command == "2") SPEED = 470;
-  else if (command == "3") SPEED = 540;
-  else if (command == "4") SPEED = 610;
-  else if (command == "5") SPEED = 680;
-  else if (command == "6") SPEED = 750;
-  else if (command == "7") SPEED = 820;
-  else if (command == "8") SPEED = 890;
-  else if (command == "9") SPEED = 960;
-  else if (command == "q") SPEED = 1023;
-  else if (command == "W") digitalWrite(ledPin, HIGH);  // Front Light ON
-  else if (command == "w") digitalWrite(ledPin, LOW);   // Front Light OFF
-  else if (command == "V") digitalWrite(buzPin, HIGH);  // Horn ON
-  else if (command == "v") digitalWrite(buzPin, LOW);   // Horn OFF
+void applyHorn() {
+  if (hornOn && !hornActive) {
+    tone(HORN, HORN_FREQ);
+    hornActive = true;
+  } else if (!hornOn && hornActive) {
+    noTone(HORN);
+    digitalWrite(HORN, LOW);
+    hornActive = false;
+  }
+}
+
+void applyState() {
+  int pwm = speedPct <= 0 ? 0 : map(speedPct, 1, 100, 80, 255);
+  switch (mode) {
+    case 'F': drive(1, 0, 1, 0, pwm); break;
+    case 'V': drive(0, 1, 0, 1, pwm); break;
+    case 'L': drive(0, 1, 1, 0, pwm); break;
+    case 'R': drive(1, 0, 0, 1, pwm); break;
+    case 'B': drive(1, 1, 1, 1, 255); break;
+    default:  drive(0, 0, 0, 0, 0); break;
+  }
+  bool braking = (mode == 'B' || mode == 'S' || pwm == 0);
+  digitalWrite(BRK, braking ? HIGH : LOW);
+  digitalWrite(HEAD, headOn ? HIGH : LOW);
+  applyHorn();
+  if (mode != 'L') digitalWrite(LSIG, LOW);
+  if (mode != 'R') digitalWrite(RSIG, LOW);
+}
+
+void handlePacket() {
+  int n = udp.parsePacket();
+  if (n <= 0) return;
+  char buf[32];
+  int len = udp.read(buf, sizeof(buf) - 1);
+  if (len <= 0) return;
+  buf[len] = 0;
+  char m;
+  int s, h, k;
+  if (sscanf(buf, "%c,%d,%d,%d", &m, &s, &h, &k) == 4) {
+    mode = m;
+    speedPct = constrain(s, 0, 100);
+    headOn = (h == 1);
+    hornOn = (k == 1);
+    lastCmd = millis();
+    applyState();
+    udp.beginPacket(udp.remoteIP(), udp.remotePort());
+    udp.write("OK");
+    udp.endPacket();
+  }
+}
+
+void handlePing() {
+  server.send(200, "text/plain", "ESP4WD");
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(LSIG, OUTPUT);
+  pinMode(RSIG, OUTPUT);
+  pinMode(BRK, OUTPUT);
+  pinMode(HORN, FUNCTION_3);
+  pinMode(HEAD, FUNCTION_3);
+  pinMode(HORN, OUTPUT);
+  pinMode(HEAD, OUTPUT);
+  analogWriteRange(255);
+  analogWriteFreq(1000);
+  applyState();
+
+  WiFi.mode(WIFI_AP);
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+  WiFi.softAP(AP_SSID, AP_PASS);
+
+  server.on("/ping", handlePing);
+  server.begin();
+  udp.begin(UDP_PORT);
 }
 
 void loop() {
-  ArduinoOTA.handle();          // listen for update OTA request from clients
-  server.handleClient();   
+  handlePacket();
+  server.handleClient();
 
-// Motor Control Functions
-void Forward() {
-  digitalWrite(DIR_A, HIGH);
-  digitalWrite(DIR_B, HIGH);
-  analogWrite(PWM_A, SPEED);
-  analogWrite(PWM_B, SPEED);
+  if ((mode != 'S' || hornOn) && millis() - lastCmd > 1500) {
+    mode = 'S';
+    speedPct = 0;
+    hornOn = false;
+    applyState();
+  }
+
+  if (millis() - lastBlink > 350) {
+    lastBlink = millis();
+    blinkState = !blinkState;
+    if (mode == 'L') digitalWrite(LSIG, blinkState);
+    if (mode == 'R') digitalWrite(RSIG, blinkState);
+  }
 }
-
-void Backward() {
-  digitalWrite(DIR_A, LOW);
-  digitalWrite(DIR_B, LOW);
-  analogWrite(PWM_A, SPEED);
-  analogWrite(PWM_B, SPEED);
-}
-
-void Left() {
-  digitalWrite(DIR_A, LOW);
-  digitalWrite(DIR_B, HIGH);
-  analogWrite(PWM_A, SPEED);
-  analogWrite(PWM_B, SPEED);
-}
-
-void Right() {
-  digitalWrite(DIR_A, HIGH);
-  digitalWrite(DIR_B, LOW);
-  analogWrite(PWM_A, SPEED);
-  analogWrite(PWM_B, SPEED);
-}
-
-void ForwardLeft() {
-  digitalWrite(DIR_A, HIGH);
-  digitalWrite(DIR_B, HIGH);
-  analogWrite(PWM_A, SPEED / speed_Coeff);
-  analogWrite(PWM_B, SPEED);
-}
-
-void ForwardRight() {
-  digitalWrite(DIR_A, HIGH);
-  digitalWrite(DIR_B, HIGH);
-  analogWrite(PWM_A, SPEED);
-  analogWrite(PWM_B, SPEED / speed_Coeff);
-}
-
-void BackwardLeft() {
-  digitalWrite(DIR_A, LOW);
-  digitalWrite(DIR_B, LOW);
-  analogWrite(PWM_A, SPEED / speed_Coeff);
-  analogWrite(PWM_B, SPEED);
-}
-
-void BackwardRight() {
-  digitalWrite(DIR_A, LOW);
-  digitalWrite(DIR_B, LOW);
-  analogWrite(PWM_A, SPEED);
-  analogWrite(PWM_B, SPEED / speed_Coeff);
-}
-
-void Stop() {
-  digitalWrite(DIR_A, LOW);
-  digitalWrite(DIR_B, LOW);
-  analogWrite(PWM_A, 0);
-  analogWrite(PWM_B, 0);
-}
-
