@@ -1,0 +1,143 @@
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <WiFiUdp.h>
+
+#define ENA 14
+#define IN1 5
+#define IN2 4
+#define ENB 12
+#define IN3 13
+#define IN4 0
+#define LSIG 16
+#define RSIG 2
+#define BRK 15
+#define HORN 3
+#define HEAD 1
+
+#define HORN_FREQ 2500
+
+const char* AP_SSID = "ESP4WD_CAR";
+const char* AP_PASS = "12345678";
+const unsigned int UDP_PORT = 4210;
+
+ESP8266WebServer server(80);
+WiFiUDP udp;
+
+char mode = 'S';
+int speedPct = 0;
+bool headOn = false;
+bool hornOn = false;
+bool hornActive = false;
+unsigned long lastCmd = 0;
+unsigned long lastBlink = 0;
+bool blinkState = false;
+
+void drive(bool a, bool b, bool c, bool d, int pwm) {
+  digitalWrite(IN1, a);
+  digitalWrite(IN2, b);
+  digitalWrite(IN3, c);
+  digitalWrite(IN4, d);
+  analogWrite(ENA, pwm);
+  analogWrite(ENB, pwm);
+}
+
+void applyHorn() {
+  if (hornOn && !hornActive) {
+    tone(HORN, HORN_FREQ);
+    hornActive = true;
+  } else if (!hornOn && hornActive) {
+    noTone(HORN);
+    digitalWrite(HORN, LOW);
+    hornActive = false;
+  }
+}
+
+void applyState() {
+  int pwm = speedPct <= 0 ? 0 : map(speedPct, 1, 100, 80, 255);
+  switch (mode) {
+    case 'F': drive(1, 0, 1, 0, pwm); break;
+    case 'V': drive(0, 1, 0, 1, pwm); break;
+    case 'L': drive(0, 1, 1, 0, pwm); break;
+    case 'R': drive(1, 0, 0, 1, pwm); break;
+    case 'B': drive(1, 1, 1, 1, 255); break;
+    default:  drive(0, 0, 0, 0, 0); break;
+  }
+  bool braking = (mode == 'B' || mode == 'S' || pwm == 0);
+  digitalWrite(BRK, braking ? HIGH : LOW);
+  digitalWrite(HEAD, headOn ? HIGH : LOW);
+  applyHorn();
+  if (mode != 'L') digitalWrite(LSIG, LOW);
+  if (mode != 'R') digitalWrite(RSIG, LOW);
+}
+
+void handlePacket() {
+  int n = udp.parsePacket();
+  if (n <= 0) return;
+  char buf[32];
+  int len = udp.read(buf, sizeof(buf) - 1);
+  if (len <= 0) return;
+  buf[len] = 0;
+  char m;
+  int s, h, k;
+  if (sscanf(buf, "%c,%d,%d,%d", &m, &s, &h, &k) == 4) {
+    mode = m;
+    speedPct = constrain(s, 0, 100);
+    headOn = (h == 1);
+    hornOn = (k == 1);
+    lastCmd = millis();
+    applyState();
+    udp.beginPacket(udp.remoteIP(), udp.remotePort());
+    udp.write("OK");
+    udp.endPacket();
+  }
+}
+
+void handlePing() {
+  server.send(200, "text/plain", "ESP4WD");
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(LSIG, OUTPUT);
+  pinMode(RSIG, OUTPUT);
+  pinMode(BRK, OUTPUT);
+  pinMode(HORN, FUNCTION_3);
+  pinMode(HEAD, FUNCTION_3);
+  pinMode(HORN, OUTPUT);
+  pinMode(HEAD, OUTPUT);
+  analogWriteRange(255);
+  analogWriteFreq(1000);
+  applyState();
+
+  WiFi.mode(WIFI_AP);
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+  WiFi.softAP(AP_SSID, AP_PASS);
+
+  server.on("/ping", handlePing);
+  server.begin();
+  udp.begin(UDP_PORT);
+}
+
+void loop() {
+  handlePacket();
+  server.handleClient();
+
+  if ((mode != 'S' || hornOn) && millis() - lastCmd > 1500) {
+    mode = 'S';
+    speedPct = 0;
+    hornOn = false;
+    applyState();
+  }
+
+  if (millis() - lastBlink > 350) {
+    lastBlink = millis();
+    blinkState = !blinkState;
+    if (mode == 'L') digitalWrite(LSIG, blinkState);
+    if (mode == 'R') digitalWrite(RSIG, blinkState);
+  }
+}
