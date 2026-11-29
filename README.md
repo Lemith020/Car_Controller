@@ -18,3 +18,17 @@ A full-stack IoT robotics project featuring a **4-Wheel Drive (4WD) Skid-Steer R
 * **Custom Android Cockpit UI:** Landscape multi-touch interface built with Kotlin, Jetpack Compose, and MVVM (`ControllerViewModel`).
 
 ---
+
+## 🛠️ Hardware Components
+
+* **Microcontroller:** ESP8266 NodeMCU (ESP-12E)
+* **Motor Driver:** L298N Dual H-Bridge Motor Driver
+* **Chassis & Motors:** 4WD Robot Car Chassis with 4x DC Gear Motors
+* **Indicators & Audio:**
+  * 2x Headlight LEDs + 330Ω Resistors
+  * 2x Signal Indicator LEDs (Left & Right) + 330Ω Resistors
+  * 1x Brake Light LED + 330Ω Resistor
+  * 1x Active 3.3V/5V Piezo Buzzer
+* **Power Supply:** Li-ion / LiPo Battery Pack (7.4V–11.1V)
+
+---
