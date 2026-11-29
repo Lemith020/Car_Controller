@@ -83,3 +83,12 @@ The ESP8266 creates a standalone Wi-Fi Access Point on boot:
 4. Launch the app in **Landscape** mode to drive the car.
 
 ---
+
+## 📂 Repository Structure
+
+```text
+Car_Controller/
+├── app/                  # Android Studio Kotlin & Jetpack Compose source code
+├── gradle/               # Gradle wrapper & dependency configurations
+├── firmware/             # ESP8266 Arduino (.ino) sketch
+└── README.md             # Project documentation
