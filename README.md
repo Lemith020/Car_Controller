@@ -74,3 +74,12 @@ The ESP8266 creates a standalone Wi-Fi Access Point on boot:
 * **Heartbeat Ping:** `GET /ping` — Resets the `700ms` failsafe timer.
 
 ---
+
+## 📱 Android App Setup
+
+1. Open the Android project in **Android Studio**.
+2. Build and install the APK onto an Android device via USB or Wireless Debugging.
+3. Connect your phone's Wi-Fi to **`ESP4WD_CAR`** (Password: `12345678`).
+4. Launch the app in **Landscape** mode to drive the car.
+
+---
