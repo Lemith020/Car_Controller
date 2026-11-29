@@ -55,3 +55,22 @@ A full-stack IoT robotics project featuring a **4-Wheel Drive (4WD) Skid-Steer R
 *(Note: Temporarily disconnect `RX` and `TX` wires while flashing code to the NodeMCU via USB.)*
 
 ---
+
+## 📡 Wi-Fi & HTTP Control API
+
+The ESP8266 creates a standalone Wi-Fi Access Point on boot:
+
+* **SSID:** `ESP4WD_CAR`
+* **Password:** `12345678`
+* **Base IP:** `http://192.168.4.1`
+
+### Endpoints
+
+* **Control Command:** `GET /ctl?m={mode}&s={speed}&h={headlight}&k={horn}`
+  * `m` *(char)*: `F` (Forward), `V` (Reverse), `L` (Spin Left), `R` (Spin Right), `B` (Brake), `S` (Stop/Idle)
+  * `s` *(int)*: Throttle percentage `0` to `100`
+  * `h` *(int)*: Headlight state (`1` = ON, `0` = OFF)
+  * `k` *(int)*: Horn state (`1` = ON, `0` = OFF)
+* **Heartbeat Ping:** `GET /ping` — Resets the `700ms` failsafe timer.
+
+---
